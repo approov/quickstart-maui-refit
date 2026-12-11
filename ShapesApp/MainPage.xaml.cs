@@ -42,25 +42,14 @@ public partial class MainPage : ContentPage
 
     private async void OnHelloButtonClicked(object sender, EventArgs e)
     {
-        
         try
         {
-            Dictionary<string, string> response = await apiClient.GetHello().ConfigureAwait(false);
-            if (response.ContainsKey("text"))
-            {
-                // Set status image
-                Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = "hello.png");
-                // Set status label
-                Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = response["text"]);
-                
-            }
-            else
-            {
-                // Set status image
-                Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = "confused.png");
-                // Set status label
-                Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = "Error getting Hello from Shapes server");
-            }
+            // The hello endpoint answers plain text
+            string response = await apiClient.GetHello().ConfigureAwait(false);
+            // Set status image
+            Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = "hello.png");
+            // Set status label
+            Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = response);
         }
         catch (Exception ex)
         {
@@ -104,10 +93,12 @@ public partial class MainPage : ContentPage
 }
 
 
+/* Sent on every request so the Shapes API can count each quickstart */
+[Headers("X-Approov-Quickstart: quickstart-maui-refit")]
 public interface IApiInterface
 {
-    [Get("/v1/hello/")]
-    Task<Dictionary<string, string>> GetHello();
+    [Get("/hello")]
+    Task<string> GetHello();
     [Get("/v1/shapes/")]
     Task<Dictionary<string, string>> GetShape();
 }
