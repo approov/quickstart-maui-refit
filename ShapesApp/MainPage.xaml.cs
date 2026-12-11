@@ -2,7 +2,7 @@
 using ShapesApp.Shapes;
 /* COMMENT out the line to use Approov SDK */
 using System.Net.Http;
-/* UNCOMMENT the lines bellow to use Approov SDK */
+/* UNCOMMENT the line below to use Approov SDK */
 //using Approov;
 namespace ShapesApp;
 
@@ -23,9 +23,11 @@ public partial class MainPage : ContentPage
         InitializeComponent();
         /* COMMENT out the line to use Approov SDK */
         httpClient = new HttpClient();
-        /* UNCOMMENT the lines bellow to use Approov SDK */
+        /* UNCOMMENT the lines below to use Approov SDK */
         //ApproovService.Initialize("<enter-your-config-string-here>");
-        //httpClient = ApproovService.CreateHttpClient();
+        //httpClient = new ApproovHttpClient();
+        // The service layer signs each request by default (checked by v5). UNCOMMENT to turn message signing off
+        //ApproovService.SetServiceMutator(ApproovServiceMutatorDefault.Shared);
         // Add substitution header: Uncomment if using SECRETS-PROTECTION
         //ApproovService.AddSubstitutionHeader("Api-Key", null);
         httpClient.BaseAddress = new Uri(baseURL);
@@ -46,7 +48,7 @@ public interface IApiInterface
     // Each method returns the HttpResponseMessage, so the app reads the body and headers whatever the status
     [Get("/hello")]
     Task<HttpResponseMessage> GetHello(CancellationToken cancel);
-    /* The shapes endpoint: v1 for the API key only and v3 for Approov API protection */
+    /* The shapes endpoint: v1 for the API key only, v3 for Approov API protection and v5 for Approov API protection with message signing */
     [Get("/v1/shapes/")]
     Task<HttpResponseMessage> GetShape(CancellationToken cancel);
 }
