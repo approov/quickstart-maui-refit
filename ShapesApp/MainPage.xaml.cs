@@ -1,12 +1,12 @@
-﻿using Newtonsoft.Json;
-using Refit;
+﻿using Refit;
+using ShapesApp.Shapes;
 /* COMMENT out the line to use Approov SDK */
 using System.Net.Http;
 /* UNCOMMENT the lines bellow to use Approov SDK */
 //using Approov;
 namespace ShapesApp;
 
-public partial class MainPage : ContentPage
+public partial class MainPage : ContentPage, ShapesRequest.IReceiver
 {
     /* The shapes server URL */
     static string baseURL = "https://shapes.approov.io";
@@ -30,66 +30,48 @@ public partial class MainPage : ContentPage
         //ApproovService.AddSubstitutionHeader("Api-Key", null);
         httpClient.BaseAddress = new Uri(baseURL);
         httpClient.DefaultRequestHeaders.Add("Api-Key", shapes_api_key);
-        try
-        {
-            apiClient = RestService.For<IApiInterface>(httpClient);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Exception during RestService: " + ex.Message);
-        }
+        apiClient = RestService.For<IApiInterface>(httpClient);
+        endpoints = new ShapesEndpoints(httpClient, apiClient.GetHello, apiClient.GetShape,
+            ShapesEndpoints.UrlOf<IApiInterface>(httpClient, nameof(IApiInterface.GetHello)),
+            ShapesEndpoints.UrlOf<IApiInterface>(httpClient, nameof(IApiInterface.GetShape)));
     }
 
-    private async void OnHelloButtonClicked(object sender, EventArgs e)
+    // The request logic is in Shapes/ShapesRequest.cs
+    ShapesEndpoints endpoints;
+
+    protected override void OnAppearing()
     {
-        try
-        {
-            // The hello endpoint answers plain text
-            string response = await apiClient.GetHello().ConfigureAwait(false);
-            // Set status image
-            Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = "hello.png");
-            // Set status label
-            Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = response);
-        }
-        catch (Exception ex)
-        {
-            // Set status image
-            Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = "confused.png");
-            // Set status label
-            Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = "Exception getting Hello from Shapes server: " + ex.Message);
-        }
+        base.OnAppearing();
+        ShapesRequest.Shared.Attach(this);
     }
 
-    private async void OnShapeButtonClicked(System.Object sender, System.EventArgs e)
+    protected override void OnDisappearing()
     {
-        try
-        {
-            Dictionary<string, string> response = await apiClient.GetShape().ConfigureAwait(false);
-            if (response.ContainsKey("shape")) {
-                string shapeImageName = response["shape"].ToLower() + ".png";
-                // Set status image
-                Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = shapeImageName);
-                // Set status label
-                Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = "200 OK");
-            }
-                
-            else
-            {
-                // Set status image
-                Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = "confused.png");
-                // Set status label
-                Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = "Error getting Shape: response json malformed");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Set status image
-            Application.Current.MainPage.Dispatcher.Dispatch(() => logoImage.Source = "confused.png");
-            // Set status label
-            Application.Current.MainPage.Dispatcher.Dispatch(() => textMessage.Text = "Exception getting Shape: " + ex.Message);
-        }
+        ShapesRequest.Shared.Detach(this);
+        base.OnDisappearing();
     }
 
+    private void OnHelloButtonClicked(object sender, EventArgs e) => ShapesRequest.Shared.Start(endpoints, hello: true);
+
+    private void OnShapeButtonClicked(object sender, EventArgs e) => ShapesRequest.Shared.Start(endpoints, hello: false);
+
+    void ShapesRequest.IReceiver.Loading(bool hello) =>
+        textMessage.Text = "Calling " + Outcome.PathOf(hello ? endpoints.HelloUrl : endpoints.ShapesUrl) + "…";
+
+    void ShapesRequest.IReceiver.Show(Outcome outcome, bool animate)
+    {
+        logoImage.Source = outcome.Graphic switch
+        {
+            Graphic.Hello => "hello.png",
+            Graphic.Circle => "circle.png",
+            Graphic.Square => "square.png",
+            Graphic.Triangle => "triangle.png",
+            Graphic.Rectangle => "rectangle.png",
+            _ => "confused.png",
+        };
+        textMessage.Text = string.Join("\n", new[] { outcome.Pill + " " + outcome.Title, outcome.Body, outcome.Hint }
+            .Where(line => !string.IsNullOrEmpty(line)));
+    }
 }
 
 
@@ -97,8 +79,10 @@ public partial class MainPage : ContentPage
 [Headers("X-Approov-Quickstart: quickstart-maui-refit")]
 public interface IApiInterface
 {
+    // Each method returns the HttpResponseMessage, so the app reads the body and headers whatever the status
     [Get("/hello")]
-    Task<string> GetHello();
+    Task<HttpResponseMessage> GetHello(CancellationToken cancel);
+    /* The shapes endpoint: v1 for the API key only and v3 for Approov API protection */
     [Get("/v1/shapes/")]
-    Task<Dictionary<string, string>> GetShape();
+    Task<HttpResponseMessage> GetShape(CancellationToken cancel);
 }
