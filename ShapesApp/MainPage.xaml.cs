@@ -6,7 +6,7 @@ using System.Net.Http;
 //using Approov;
 namespace ShapesApp;
 
-public partial class MainPage : ContentPage, ShapesRequest.IReceiver
+public partial class MainPage : ContentPage
 {
     /* The shapes server URL */
     static string baseURL = "https://shapes.approov.io";
@@ -31,46 +31,10 @@ public partial class MainPage : ContentPage, ShapesRequest.IReceiver
         httpClient.BaseAddress = new Uri(baseURL);
         httpClient.DefaultRequestHeaders.Add("Api-Key", shapes_api_key);
         apiClient = RestService.For<IApiInterface>(httpClient);
-        endpoints = new ShapesEndpoints(httpClient, apiClient.GetHello, apiClient.GetShape,
+        // The screen and the request code are in the Shapes folder
+        shapesView.Endpoints = new ShapesEndpoints(httpClient, apiClient.GetHello, apiClient.GetShape,
             ShapesEndpoints.UrlOf<IApiInterface>(httpClient, nameof(IApiInterface.GetHello)),
             ShapesEndpoints.UrlOf<IApiInterface>(httpClient, nameof(IApiInterface.GetShape)));
-    }
-
-    // The request logic is in Shapes/ShapesRequest.cs
-    ShapesEndpoints endpoints;
-
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        ShapesRequest.Shared.Attach(this);
-    }
-
-    protected override void OnDisappearing()
-    {
-        ShapesRequest.Shared.Detach(this);
-        base.OnDisappearing();
-    }
-
-    private void OnHelloButtonClicked(object sender, EventArgs e) => ShapesRequest.Shared.Start(endpoints, hello: true);
-
-    private void OnShapeButtonClicked(object sender, EventArgs e) => ShapesRequest.Shared.Start(endpoints, hello: false);
-
-    void ShapesRequest.IReceiver.Loading(bool hello) =>
-        textMessage.Text = "Calling " + Outcome.PathOf(hello ? endpoints.HelloUrl : endpoints.ShapesUrl) + "…";
-
-    void ShapesRequest.IReceiver.Show(Outcome outcome, bool animate)
-    {
-        logoImage.Source = outcome.Graphic switch
-        {
-            Graphic.Hello => "hello.png",
-            Graphic.Circle => "circle.png",
-            Graphic.Square => "square.png",
-            Graphic.Triangle => "triangle.png",
-            Graphic.Rectangle => "rectangle.png",
-            _ => "confused.png",
-        };
-        textMessage.Text = string.Join("\n", new[] { outcome.Pill + " " + outcome.Title, outcome.Body, outcome.Hint }
-            .Where(line => !string.IsNullOrEmpty(line)));
     }
 }
 
