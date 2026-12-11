@@ -306,7 +306,7 @@ Stop the app. From the `ShapesApp` folder, run it again with `dotnet build -t:Ru
 <details>
 <summary>Why not Hot Reload</summary>
 
-The package has native code, so the app needs a full build after step 2. In steps 8 and 9, stop the app and run it again too. Hot Reload does not pick up these changes, because the app makes its Refit client, with the path, the API key and the Approov settings, only once, when it starts.
+The package has native code, so the app needs a full build after step 2. In steps 8 and 9, stop the app and run it again too. Hot Reload does not pick up these changes, because the app reads the `Get` path, the API key and the Approov settings only once, when it starts.
 </details>
 
 <picture>
